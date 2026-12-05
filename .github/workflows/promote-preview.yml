@@ -1,0 +1,29 @@
+name: Verify and sync current preview installers
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/promote-preview.yml', 'scripts/promote-preview.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: preview-0.1.2-asset-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify exact distribution bytes, upload missing files and read back digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOTA66_RELEASE_SOURCE_FILES: ${{ secrets.DOTA66_RELEASE_SOURCE_FILES }}
+        run: python scripts/promote-preview.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: preview-0.1.2-promotion-proof
+          path: promotion-proof.json
+          if-no-files-found: error
